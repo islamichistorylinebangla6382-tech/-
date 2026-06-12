@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>রক্তদান ফাউন্ডেশন</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f4f4; color: #1a1a1a; min-height: 100vh; }
+
+  /* ─── Header ─── */
+  .header {
+    background: linear-gradient(135deg, #E53935, #B71C1C);
+    padding: 20px 16px 16px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .header-icon { font-size: 28px; }
+  .header-title { color: #fff; font-size: 20px; font-weight: 700; flex: 1; }
+  .header-badge { background: rgba(255,255,255,0.22); color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
+  .header-sub { color: rgba(255,255,255,0.8); font-size: 13px; margin-bottom: 12px; }
+
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; border-radius: 12px; padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .search-icon { color: #E53935; font-size: 18px; }
+  .search-box input { border: none; outline: none; flex: 1; font-size: 14px; background: transparent; color: #1a1a1a; }
+  .search-box input::placeholder { color: #aaa; }
+
+  .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 5px 14px; border-radius: 20px; font-size: 12px; cursor: pointer;
+    border: 1.5px solid rgba(255,255,255,0.4); color: rgba(255,255,255,0.9);
+    background: transparent; white-space: nowrap; transition: all 0.18s;
+  }
+  .chip.active { background: #fff; color: #E53935; border-color: #fff; font-weight: 700; }
+
+  /* ─── Stats ─── */
+  .stats { display: flex; gap: 8px; padding: 12px 16px 6px; }
+  .stat { flex: 1; padding: 8px 6px; border-radius: 10px; text-align: center; }
+  .stat-val { font-size: 18px; font-weight: 700; }
+  .stat-lbl { font-size: 10px; margin-top: 2px; }
+  .stat.blue { background: #E3F2FD; }
+  .stat.blue .stat-val { color: #1565C0; }
+  .stat.blue .stat-lbl { color: #1976D2; }
+  .stat.green { background: #E8F5E9; }
+  .stat.green .stat-val { color: #2E7D32; }
+  .stat.green .stat-lbl { color: #388E3C; }
+  .stat.orange { background: #FFF3E0; }
+  .stat.orange .stat-val { color: #E65100; }
+  .stat.orange .stat-lbl { color: #F57C00; }
+
+  /* ─── List ─── */
+  .list { padding: 6px 12px 24px; }
+  .card {
+    background: #fff; border-radius: 16px; padding: 14px;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer; box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+    transition: transform 0.12s, box-shadow 0.12s;
+    text-decoration: none; color: inherit;
+    border: none; width: 100%; text-align: left;
+  }
+  .card:active { transform: scale(0.98); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .avatar {
+    width: 52px; height: 52px; border-radius: 26px;
+    background: #FFEBEE; display: flex; align-items: center;
+    justify-content: center; font-size: 16px; font-weight: 700;
+    color: #E53935; flex-shrink: 0; overflow: hidden;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .card-info { flex: 1; min-width: 0; }
+  .card-name { font-size: 15px; font-weight: 700; color: #1a1a1a; margin-bottom: 3px; }
+  .card-area { font-size: 12px; color: #888; margin-bottom: 3px; display: flex; align-items: center; gap: 3px; }
+  .card-status { font-size: 11px; display: flex; align-items: center; gap: 4px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot.av { background: #4CAF50; }
+  .dot.na { background: #FF9800; }
+  .status-av { color: #2E7D32; }
+  .status-na { color: #E65100; }
+
+  .blood-badge {
+    background: #E53935; color: #fff; font-size: 14px; font-weight: 700;
+    padding: 6px 11px; border-radius: 10px; flex-shrink: 0; letter-spacing: 0.3px;
+  }
+  .chevron { color: #ccc; font-size: 18px; margin-left: 2px; flex-shrink: 0; }
+
+  .empty { text-align: center; padding: 60px 20px; color: #aaa; }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty p { font-size: 15px; }
+
+  /* ─── Detail Screen ─── */
+  #detail-screen {
+    display: none; position: fixed; inset: 0;
+    background: #f4f4f4; z-index: 200; overflow-y: auto;
+  }
+  .detail-header {
+    background: linear-gradient(135deg, #E53935, #B71C1C);
+    padding: 0 16px 24px; text-align: center;
+  }
+  .back-btn {
+    display: flex; align-items: center; gap: 6px; color: #fff; background: none;
+    border: none; font-size: 14px; padding: 16px 0 12px; cursor: pointer;
+    text-align: left; width: 100%;
+  }
+  .detail-avatar {
+    width: 90px; height: 90px; border-radius: 45px;
+    background: #fff; margin: 0 auto 12px; display: flex;
+    align-items: center; justify-content: center; font-size: 28px;
+    font-weight: 700; color: #E53935; border: 3px solid rgba(255,255,255,0.5);
+    overflow: hidden;
+  }
+  .detail-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .detail-name { color: #fff; font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .detail-pill {
+    display: inline-block; background: #fff; color: #E53935;
+    font-weight: 700; font-size: 15px; padding: 5px 20px; border-radius: 20px;
+  }
+
+  .detail-body { padding: 16px; }
+
+  .status-card {
+    background: #fff; border-radius: 16px; padding: 16px 8px;
+    display: flex; margin-bottom: 14px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  }
+  .si { flex: 1; text-align: center; }
+  .si + .si { border-left: 1px solid #f0f0f0; }
+  .si-icon { font-size: 20px; margin-bottom: 5px; }
+  .si-lbl { font-size: 10px; color: #aaa; margin-bottom: 3px; }
+  .si-val { font-size: 12px; font-weight: 700; }
+  .si-val.red { color: #E53935; }
+  .si-val.blue { color: #1565C0; }
+  .si-val.green { color: #2E7D32; }
+  .si-val.orange { color: #E65100; }
+
+  .info-card {
+    background: #fff; border-radius: 16px; overflow: hidden;
+    margin-bottom: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  }
+  .info-row {
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+    cursor: pointer; transition: background 0.12s; text-decoration: none; color: inherit;
+  }
+  .info-row:active { background: #fafafa; }
+  .info-row + .info-row { border-top: 1px solid #f5f5f5; }
+  .info-icon-wrap {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .info-text { flex: 1; min-width: 0; }
+  .info-lbl { font-size: 11px; color: #aaa; margin-bottom: 2px; }
+  .info-val { font-size: 14px; font-weight: 600; color: #1a1a1a; word-break: break-all; }
+  .info-arr { color: #ccc; font-size: 16px; }
+
+  .action-row { display: flex; gap: 12px; }
+  .action-btn {
+    flex: 1; padding: 15px; border-radius: 14px; color: #fff;
+    font-size: 15px; font-weight: 700; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: opacity 0.15s, transform 0.1s;
+    text-decoration: none;
+  }
+  .action-btn:active { opacity: 0.85; transform: scale(0.98); }
+  .btn-call { background: #E53935; }
+  .btn-fb { background: #1877F2; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ LIST SCREEN ══════════ -->
+<div id="list-screen">
+  <div class="header">
+    <div class="header-top">
+      <span class="header-icon">🩸</span>
+      <span class="header-title">রক্তদান ফাউন্ডেশন</span>
+      <span class="header-badge" id="total-badge">১৮ জন</span>
+    </div>
+    <div class="header-sub">জরুরি রক্তের প্রয়োজনে আমরা আছি</div>
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search" placeholder="নাম বা এলাকা দিয়ে খুঁজুন..." oninput="render()">
+    </div>
+    <div class="filter-row" id="filter-row"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat blue"><div class="stat-val" id="s-total">১৮</div><div class="stat-lbl">মোট ডোনার</div></div>
+    <div class="stat green"><div class="stat-val" id="s-av">১৪</div><div class="stat-lbl">পাওয়া যাবে</div></div>
+    <div class="stat orange"><div class="stat-val" id="s-na">৪</div><div class="stat-lbl">অনুপলব্ধ</div></div>
+  </div>
+
+  <div class="list" id="donor-list"></div>
+</div>
+
+<!-- ══════════ DETAIL SCREEN ══════════ -->
+<div id="detail-screen">
+  <div class="detail-header">
+    <button class="back-btn" onclick="goBack()">◀ ফিরে যান</button>
+    <div class="detail-avatar" id="d-avatar"></div>
+    <div class="detail-name" id="d-name"></div>
+    <span class="detail-pill" id="d-pill"></span>
+  </div>
+
+  <div class="detail-body">
+    <div class="status-card">
+      <div class="si">
+        <div class="si-icon">🩸</div>
+        <div class="si-lbl">রক্তের গ্রুপ</div>
+        <div class="si-val red" id="d-blood"></div>
+      </div>
+      <div class="si">
+        <div class="si-icon">📅</div>
+        <div class="si-lbl">শেষ দান</div>
+        <div class="si-val blue" id="d-date"></div>
+      </div>
+      <div class="si">
+        <div class="si-icon" id="d-av-icon"></div>
+        <div class="si-lbl">অবস্থা</div>
+        <div class="si-val" id="d-av-val"></div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <a class="info-row" id="d-phone-row" href="#">
+        <div class="info-icon-wrap" style="background:#E3F2FD;">📞</div>
+        <div class="info-text">
+          <div class="info-lbl">ফোন নম্বর</div>
+          <div class="info-val" id="d-phone"></div>
+        </div>
+        <span class="info-arr">›</span>
+      </a>
+      <a class="info-row" id="d-fb-row" href="#" target="_blank">
+        <div class="info-icon-wrap" style="background:#E8EAF6;">👤</div>
+        <div class="info-text">
+          <div class="info-lbl">ফেসবুক আইডি</div>
+          <div class="info-val" id="d-fb" style="color:#1877F2;"></div>
+        </div>
+        <span class="info-arr">›</span>
+      </a>
+      <div class="info-row" style="cursor:default;">
+        <div class="info-icon-wrap" style="background:#E8F5E9;">📍</div>
+        <div class="info-text">
+          <div class="info-lbl">ঠিকানা</div>
+          <div class="info-val" id="d-address"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <a class="action-btn btn-call" id="d-call-btn" href="#">📞 কল করুন</a>
+      <a class="action-btn btn-fb" id="d-fb-btn" href="#" target="_blank">👤 ফেসবুক</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const donors = [
+  { id:1,  name:'আহমেদ রাফি',        blood:'A+',  phone:'01712345678', fb:'https://facebook.com/ahmed.rafi',     address:'মিরপুর, ঢাকা',        date:'১৫ মার্চ ২০২৪',      av:true  },
+  { id:2,  name:'সানজিদা খানম',       blood:'B+',  phone:'01812345679', fb:'https://facebook.com/sanzida.khanam', address:'ধানমন্ডি, ঢাকা',      date:'২০ জানুয়ারি ২০২৪',   av:true  },
+  { id:3,  name:'মোঃ রাকিবুল হাসান',  blood:'O+',  phone:'01912345680', fb:'https://facebook.com/rakibul.hasan',  address:'উত্তরা, ঢাকা',        date:'১০ ডিসেম্বর ২০২৩',   av:false },
+  { id:4,  name:'তানজিনা আক্তার',     blood:'AB+', phone:'01612345681', fb:'https://facebook.com/tanzina.akter',  address:'গুলশান, ঢাকা',        date:'২৮ ফেব্রুয়ারি ২০২৪', av:true  },
+  { id:5,  name:'নাহিদ হোসেন',        blood:'A-',  phone:'01512345682', fb:'https://facebook.com/nahid.hossain',  address:'মোহাম্মদপুর, ঢাকা',   date:'০৫ এপ্রিল ২০২৪',    av:true  },
+  { id:6,  name:'শাহানা বেগম',        blood:'B-',  phone:'01712345683', fb:'https://facebook.com/shahana.begum',  address:'রমনা, ঢাকা',          date:'১৮ নভেম্বর ২০২৩',   av:true  },
+  { id:7,  name:'ইমরান হাসান',        blood:'O-',  phone:'01812345684', fb:'https://facebook.com/imran.hasan',    address:'যাত্রাবাড়ী, ঢাকা',   date:'০১ মার্চ ২০২৪',     av:false },
+  { id:8,  name:'সুমাইয়া ইসলাম',     blood:'AB-', phone:'01912345685', fb:'https://facebook.com/sumaiya.islam',  address:'বনানী, ঢাকা',        date:'০৭ জানুয়ারি ২০২৪',  av:true  },
+  { id:9,  name:'রফিকুল ইসলাম',       blood:'A+',  phone:'01612345686', fb:'https://facebook.com/rafiqul.islam',  address:'কামরাঙ্গীরচর, ঢাকা', date:'১৪ ফেব্রুয়ারি ২০২৪', av:true  },
+  { id:10, name:'নুসরাত জাহান',       blood:'B+',  phone:'01512345687', fb:'https://facebook.com/nusrat.jahan',   address:'লালবাগ, ঢাকা',       date:'২০ এপ্রিল ২০২৪',    av:true  },
+  { id:11, name:'মাহমুদুল হক',        blood:'O+',  phone:'01712345688', fb:'https://facebook.com/mahmudul.haq',   address:'খিলগাঁও, ঢাকা',      date:'৩০ অক্টোবর ২০২৩',   av:false },
+  { id:12, name:'ফারহানা আক্তার',     blood:'AB+', phone:'01812345689', fb:'https://facebook.com/farhana.akter',  address:'বাড্ডা, ঢাকা',       date:'২২ মার্চ ২০২৪',     av:true  },
+  { id:13, name:'শাকিল আহমেদ',        blood:'A-',  phone:'01912345690', fb:'https://facebook.com/shakil.ahmed',   address:'পল্লবী, ঢাকা',       date:'০৩ ফেব্রুয়ারি ২০২৪', av:true  },
+  { id:14, name:'রাহেলা খানম',        blood:'B+',  phone:'01612345691', fb:'https://facebook.com/rahela.khanam',  address:'শ্যামলী, ঢাকা',      date:'১৫ জানুয়ারি ২০২৪',  av:true  },
+  { id:15, name:'জাহিদ হাসান',        blood:'O+',  phone:'01512345692', fb:'https://facebook.com/zahid.hasan',    address:'আজিমপুর, ঢাকা',      date:'১০ এপ্রিল ২০২৪',    av:true  },
+  { id:16, name:'মুনমুন বেগম',        blood:'A+',  phone:'01712345693', fb:'https://facebook.com/munmun.begum',   address:'কল্যাণপুর, ঢাকা',    date:'২৫ ডিসেম্বর ২০২৩',  av:false },
+  { id:17, name:'তারিকুল ইসলাম',      blood:'AB-', phone:'01812345694', fb:'https://facebook.com/tariqul.islam',  address:'শান্তিনগর, ঢাকা',   date:'০৮ মার্চ ২০২৪',     av:true  },
+  { id:18, name:'সাবিনা ইয়াসমিন',    blood:'O-',  phone:'01912345695', fb:'https://facebook.com/sabina.yasmin',  address:'রাজারবাগ, ঢাকা',    date:'১৯ ফেব্রুয়ারি ২০২৪', av:true  },
+];
+
+const bloodGroups = ['সব','A+','A-','B+','B-','O+','O-','AB+','AB-'];
+let selectedGroup = 'সব';
+
+function initials(name) {
+  const parts = name.trim().split(' ');
+  return parts.length >= 2 ? parts[0][0] + parts[1][0] : parts[0][0];
+}
+
+function filtered() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  return donors.filter(d => {
+    const matchQ = !q || d.name.toLowerCase().includes(q) || d.address.toLowerCase().includes(q);
+    const matchG = selectedGroup === 'সব' || d.blood === selectedGroup;
+    return matchQ && matchG;
+  });
+}
+
+function buildFilters() {
+  const row = document.getElementById('filter-row');
+  row.innerHTML = bloodGroups.map(g =>
+    `<button class="chip${g===selectedGroup?' active':''}" onclick="setGroup('${g}')">${g}</button>`
+  ).join('');
+}
+
+function setGroup(g) {
+  selectedGroup = g;
+  buildFilters();
+  render();
+}
+
+function render() {
+  const list = filtered();
+  const av = donors.filter(d=>d.av).length;
+  document.getElementById('s-total').textContent = donors.length;
+  document.getElementById('s-av').textContent = av;
+  document.getElementById('s-na').textContent = donors.length - av;
+  document.getElementById('total-badge').textContent = donors.length + ' জন';
+
+  const el = document.getElementById('donor-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><p>কোনো ডোনার পাওয়া যায়নি</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(d => `
+    <button class="card" onclick="showDetail(${d.id})">
+      <div class="avatar">${initials(d.name)}</div>
+      <div class="card-info">
+        <div class="card-name">${d.name}</div>
+        <div class="card-area">📍 ${d.address}</div>
+        <div class="card-status">
+          <span class="dot ${d.av?'av':'na'}"></span>
+          <span class="${d.av?'status-av':'status-na'}">${d.av?'পাওয়া যাবে':'বর্তমানে অনুপলব্ধ'}</span>
+        </div>
+      </div>
+      <div class="blood-badge">${d.blood}</div>
+      <span class="chevron">›</span>
+    </button>
+  `).join('');
+}
+
+function showDetail(id) {
+  const d = donors.find(x => x.id === id);
+  if (!d) return;
+
+  document.getElementById('d-avatar').textContent = initials(d.name);
+  document.getElementById('d-name').textContent = d.name;
+  document.getElementById('d-pill').textContent = 'রক্তের গ্রুপ: ' + d.blood;
+  document.getElementById('d-blood').textContent = d.blood;
+  document.getElementById('d-date').textContent = d.date;
+  document.getElementById('d-av-icon').textContent = d.av ? '✅' : '⏸';
+  const avVal = document.getElementById('d-av-val');
+  avVal.textContent = d.av ? 'পাওয়া যাবে' : 'অনুপলব্ধ';
+  avVal.className = 'si-val ' + (d.av ? 'green' : 'orange');
+
+  document.getElementById('d-phone').textContent = d.phone;
+  document.getElementById('d-phone-row').href = 'tel:' + d.phone;
+  document.getElementById('d-fb').textContent = d.fb.replace('https://','');
+  document.getElementById('d-fb-row').href = d.fb;
+  document.getElementById('d-address').textContent = d.address;
+
+  document.getElementById('d-call-btn').href = 'tel:' + d.phone;
+  document.getElementById('d-fb-btn').href = d.fb;
+
+  document.getElementById('list-screen').style.display = 'none';
+  const det = document.getElementById('detail-screen');
+  det.style.display = 'block';
+  det.scrollTop = 0;
+}
+
+function goBack() {
+  document.getElementById('detail-screen').style.display = 'none';
+  document.getElementById('list-screen').style.display = 'block';
+}
+
+buildFilters();
+render();
+</script>
+</body>
+</html>
